@@ -1,6 +1,6 @@
 {
   "name": "env-guard-pcc",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Zero-dependency static Agent Attack-Graph Prover for secret-to-egress paths in agent repositories.",
   "type": "module",
   "license": "MIT",

@@ -182,7 +182,7 @@ test("SARIF 2.1.0 output is minimal-valid and mirrors findings", async () => {
   assert.equal(sarif.runs.length, 1);
   const [run] = sarif.runs;
   assert.equal(run.tool.driver.name, "env-guard-pcc");
-  assert.equal(run.tool.driver.version, "0.1.0");
+  assert.equal(run.tool.driver.version, "1.0.0");
   assert.equal(run.results.length, result.findings.length);
   assert.equal(run.tool.driver.rules[0].id, "EG001-secret-to-egress");
   for (const entry of run.results) {

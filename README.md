@@ -2,12 +2,19 @@
 
 Zero-dependency **Agent Attack-Graph Prover** for secret-to-egress paths in agent repositories. Public repo: https://github.com/drrtw2000-coder/env-guard-pcc — quick start: `npx github:drrtw2000-coder/env-guard-pcc scan --root .` (or clone and run `node bin/env-guard-pcc.mjs scan`). It is a static, lexical CLI for Node 22+ built-ins only: no install step, no network calls, no execution of repository content, and no access to secret values.
 
+## Free CLI/Action vs Env Guard Pro
+
+| Offering | What it is | Price / license | Where to get it |
+| --- | --- | --- | --- |
+| **EnvGuard PCC (free MIT CLI + GitHub Action)** | This repository: zero-dependency Node 22+ CLI with SARIF 2.1.0/JSON output and a composite GitHub Action wrapper | Free, MIT | CLI from this repository; Action prepared here (`uses: drrtw2000-coder/env-guard-pcc@v1.0.0` after checkout). GitHub Marketplace listing is not yet published by the owner. Public storefront: https://drrtw2000-coder.github.io/nonpagebench-store/ |
+| **Env Guard Pro VS Code extension** | Separate VS Code extension; not on Visual Studio Marketplace yet | $29 one-time; manual offline EG1 license key by email | Paid checkout: https://buy.polar.sh/polar_cl_9UhTf0DmS7HNOchOfhWAJkcVQmuVO1mhIspDe26aHaQ; free VSIX release: https://github.com/drrtw2000-coder/env-guard/releases/tag/v0.1.0; public storefront: https://drrtw2000-coder.github.io/nonpagebench-store/ |
+
 ## Build and use
 
 Requires Node 22 or newer. There is no build step and there are no dependencies.
 
 ```sh
-# from ventures/env-guard-pcc
+# from the repository root
 node bin/env-guard-pcc.mjs scan
 node bin/env-guard-pcc.mjs scan --root <dir> --json
 node bin/env-guard-pcc.mjs scan --root <dir> --sarif report.sarif
@@ -37,12 +44,15 @@ After checking out the repository you want to scan (the action reads files from 
 workspace, so `actions/checkout` must run first), use the composite action:
 
 ```yaml
-- uses: drrtw2000-coder/env-guard-pcc@main
+- uses: drrtw2000-coder/env-guard-pcc@v1.0.0
   with:
     root: .
     sarif: env-guard-pcc.sarif
     fail-on: high
 ```
+
+> The composite Action is usable directly from this repository tag. A GitHub
+> Marketplace listing has not been published by the owner yet.
 
 Inputs:
 
@@ -67,7 +77,7 @@ A minimal workflow step with a follow-up SARIF upload:
   with:
     node-version: 22
 - id: envguard
-  uses: drrtw2000-coder/env-guard-pcc@main
+  uses: drrtw2000-coder/env-guard-pcc@v1.0.0
   with:
     root: .
     sarif: env-guard-pcc.sarif
@@ -149,7 +159,7 @@ node bin/env-guard-pcc.mjs scan --root fixtures/skill-curl
 ```
 
 ```text
-env-guard-pcc 0.1.0 - Agent Attack-Graph Prover
+env-guard-pcc 1.0.0 - Agent Attack-Graph Prover
 Root: fixtures/skill-curl
 Scanned 2 files (2 parsed): 1 secret names, 1 surfaces, 2 egress sinks, 3 graph edges
 Verdict: 2 WITNESSES (high 2, medium 0, low 0)

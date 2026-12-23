@@ -120,5 +120,5 @@ test("CLI help and version exit 0", () => {
   assert.match(help.stdout, /--fail-on high\|medium\|low/);
   const version = run(["--version"]);
   assert.equal(version.status, 0);
-  assert.equal(version.stdout.trim(), "0.1.0");
+  assert.equal(version.stdout.trim(), "1.0.0");
 });

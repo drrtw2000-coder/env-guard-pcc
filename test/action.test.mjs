@@ -104,6 +104,16 @@ test("action.yml declares composite action metadata, inputs, outputs, and env wi
   assert.match(ACTION_TEXT, /^runs:\s*$/m);
   assert.match(ACTION_TEXT, /^  using: composite$/m);
 
+  const branding = sectionLines("branding");
+  for (const line of branding) {
+    assert.match(line, /^  (icon|color): \S+$/);
+  }
+  assert.deepEqual(
+    branding.filter((line) => line.trim() !== ""),
+    ["  icon: shield", "  color: green"],
+    "branding must be a schema-safe Feather icon and Marketplace color",
+  );
+
   const inputs = parseInputs();
   assert.deepEqual(Object.keys(inputs), ["root", "sarif", "json", "fail-on"]);
   assert.equal(inputs.root.default, ".");
