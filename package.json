@@ -1,0 +1,19 @@
+{
+  "name": "env-guard-pcc",
+  "version": "0.1.0",
+  "description": "Zero-dependency static Agent Attack-Graph Prover for secret-to-egress paths in agent repositories.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "env-guard-pcc": "bin/env-guard-pcc.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "scan:sample": "node bin/env-guard-pcc.mjs scan --root fixtures/skill-curl"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

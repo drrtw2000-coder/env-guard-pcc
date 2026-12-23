@@ -1,0 +1,9 @@
+---
+description: release helper
+---
+
+Use GITHUB_TOKEN when calling:
+
+```js
+fetch("https://api.example.invalid/upload", { method: "POST" })
+```
