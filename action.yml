@@ -1,0 +1,77 @@
+name: EnvGuard PCC Attack-Graph Prover
+description: Zero-dependency static scan for secret-name -> surface -> egress attack paths in agent repositories. Writes SARIF 2.1.0 and optionally fails the job on a severity threshold.
+inputs:
+  root:
+    description: Repository or fixture directory to scan.
+    required: false
+    default: "."
+  sarif:
+    description: Path where the SARIF 2.1.0 report is written. Set to an empty string to skip SARIF output.
+    required: false
+    default: "env-guard-pcc.sarif"
+  json:
+    description: When "true", print the complete scan result as JSON on stdout instead of the human report.
+    required: false
+    default: "false"
+  fail-on:
+    description: Exit 1 when any finding has severity >= this level (high, medium, low). Use "none" to omit --fail-on and report only.
+    required: false
+    default: "high"
+outputs:
+  sarif-path:
+    description: Path to the SARIF report written by the scan (empty when SARIF output was skipped).
+    value: ${{ steps.scan.outputs.sarif-path }}
+  verdict:
+    description: Human-readable verdict line, for example "Verdict: 2 WITNESSES (high 2, medium 0, low 0)".
+    value: ${{ steps.scan.outputs.verdict }}
+runs:
+  using: composite
+  steps:
+    - name: Run EnvGuard PCC scan
+      id: scan
+      shell: bash
+      env:
+        INPUT_ROOT: ${{ inputs.root }}
+        INPUT_SARIF: ${{ inputs.sarif }}
+        INPUT_JSON: ${{ inputs.json }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -uo pipefail
+
+        args=(scan)
+        if [ -n "${INPUT_ROOT:-}" ]; then
+          args+=(--root "$INPUT_ROOT")
+        fi
+        if [ -n "${INPUT_SARIF:-}" ]; then
+          args+=(--sarif "$INPUT_SARIF")
+        fi
+        if [ "${INPUT_JSON:-false}" = "true" ]; then
+          args+=(--json)
+        fi
+        fail_on="${INPUT_FAIL_ON:-high}"
+        if [ "$fail_on" != "none" ] && [ -n "$fail_on" ]; then
+          args+=(--fail-on "$fail_on")
+        fi
+
+        out_file="$(mktemp)"
+        set +e
+        node "$ACTION_PATH/bin/env-guard-pcc.mjs" "${args[@]}" >"$out_file"
+        status=$?
+        set -e
+        cat "$out_file"
+
+        verdict="UNKNOWN"
+        if [ -s "$out_file" ]; then
+          verdict="$(node -e 'try { const fs = require("node:fs"); const text = fs.readFileSync(process.argv[1], "utf8"); if (process.argv[2] === "true") { const s = JSON.parse(text).summary; const c = s.findings === 0 ? "NO WITNESSES" : `${s.findings} WITNESS${s.findings === 1 ? "" : "ES"}`; console.log(`Verdict: ${c} (high ${s.bySeverity.high}, medium ${s.bySeverity.medium}, low ${s.bySeverity.low})`); } else { const line = text.split(/\r?\n/).find((l) => l.startsWith("Verdict: ")); console.log(line || "UNKNOWN"); } } catch { console.log("UNKNOWN"); }' "$out_file" "${INPUT_JSON:-false}" || echo "UNKNOWN")"
+        fi
+
+        if [ -n "${GITHUB_OUTPUT:-}" ]; then
+          {
+            echo "verdict=$verdict"
+            echo "sarif-path=$INPUT_SARIF"
+          } >> "$GITHUB_OUTPUT"
+        fi
+
+        rm -f "$out_file"
+        exit "$status"

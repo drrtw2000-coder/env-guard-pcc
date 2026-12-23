@@ -31,6 +31,63 @@ node bin/env-guard-pcc.mjs scan [--root <dir>] [--json] [--sarif <path>] [--fail
 - Without `--fail-on`, findings are report-only and the scan exits `0`.
 - Exit code `2` is a usage or scan configuration error.
 
+## Use as a GitHub Action
+
+After checking out the repository you want to scan (the action reads files from the
+workspace, so `actions/checkout` must run first), use the composite action:
+
+```yaml
+- uses: drrtw2000-coder/env-guard-pcc@main
+  with:
+    root: .
+    sarif: env-guard-pcc.sarif
+    fail-on: high
+```
+
+Inputs:
+
+- `root` (default `.`): repository directory to scan.
+- `sarif` (default `env-guard-pcc.sarif`): path where SARIF 2.1.0 is written. Set
+  an empty string to skip SARIF output.
+- `json` (default `false`): when `true`, pass `--json` and print the complete JSON
+  result on stdout instead of the human report (SARIF is still written).
+- `fail-on` (default `high`): pass `--fail-on <level>` with `high`, `medium`, or
+  `low`; the step exits `1` when at least one finding is at or above that
+  severity. Use `fail-on: none` to omit `--fail-on` and only report; invalid
+  values exit `2`.
+
+Outputs: `sarif-path` (the SARIF output path) and `verdict` (for example
+`Verdict: 2 WITNESSES (high 2, medium 0, low 0)`).
+
+A minimal workflow step with a follow-up SARIF upload:
+
+```yaml
+- uses: actions/checkout@v4
+- uses: actions/setup-node@v4
+  with:
+    node-version: 22
+- id: envguard
+  uses: drrtw2000-coder/env-guard-pcc@main
+  with:
+    root: .
+    sarif: env-guard-pcc.sarif
+    fail-on: high
+- if: always()
+  uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: ${{ steps.envguard.outputs.sarif-path }}
+```
+
+The action invokes `node` on the runner to run `bin/env-guard-pcc.mjs`; it has no
+npm install step and no dependencies, but needs Node 22+ on `PATH`.
+
+Honest limits: this is a static lexical heuristic, not a sandbox. It never
+executes repository code or inspected files, reads only secret variable/key
+names (never values), and matches patterns case-insensitively with token
+boundaries, so obfuscated exfiltration, custom tools, and dynamically built
+names can be missed while negated prose can be flagged. The action only scans
+what is checked out in the workspace; pull in the repository first.
+
 ## Model: G = (V_S, V_T, V_E, E)
 
 The prover builds a directed graph `G=(V_S,V_T,V_E,E)` from repository text:
@@ -167,12 +224,12 @@ This is a static lexical heuristic and attack-graph prover, not a full taint eng
 - `token-file` — `.npmrc` token source referenced from a skill with curl.
 - `medium-agents` — `AGENTS.md` using a non-token env name, yielding medium severity.
 
-Tests use Node's built-in runner and cover witnesses, scoping/token boundaries, redaction/no-secret-values, deterministic ordering, SARIF output, CLI exit codes, and egress pattern coverage:
+Tests use Node's built-in runner and cover witnesses, scoping/token boundaries, redaction/no-secret-values, deterministic ordering, SARIF output, CLI exit codes, egress pattern coverage, and the composite action manifest and flags:
 
 ```sh
 npm test
 # node --test test/*.test.mjs
-# 21 tests
+# 24 tests
 ```
 
 ## Repository layout
